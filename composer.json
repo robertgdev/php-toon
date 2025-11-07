@@ -1,0 +1,53 @@
+{
+    "name": "robertgdev/php-toon",
+    "description": "Pure PHP implementation of TOON - A human-readable data serialization format",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "toon",
+        "serialization",
+        "data-format",
+        "parser",
+        "encoder",
+        "decoder",
+        "human-readable"
+    ],
+    "homepage": "https://github.com/robertgdev/php-toon",
+    "support": {
+        "issues": "https://github.com/robergdev/php-toon/issues",
+        "source": "https://github.com/robergdev/php-toon"
+    },
+    "authors": [
+        {
+            "name": "robertgdev"
+        }
+    ],
+    "require": {
+        "php": "^8.1"
+    },
+    "require-dev": {
+        "pestphp/pest": "^4.0",
+        "phpunit/phpunit": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "RobertGDev\\Toon\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "RobertGDev\\Toon\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "pest"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
