@@ -2,7 +2,7 @@
 
 A pure PHP implementation of TOON - A human-readable data serialization format.
 
-This is a standalone PHP library with **no dependencies**. For Laravel integration, see the [toon/laravel](../laravel) package.
+This is a standalone PHP library with **no dependencies**. See [https://github.com/toon-format/toon/blob/main/README.md](https://github.com/toon-format/toon/blob/main/README.md) for the original documentation that provide detailed information and benchmarks.
 
 ## Installation
 
@@ -307,78 +307,3 @@ $data = ['user' => [], 'items' => []];
 $data = ['user' => new StdClass(), 'items' => []];
 ```
 
-## Framework Integration
-
-### Laravel Integration
-
-For Laravel projects, use the [toon/laravel](../laravel) package which provides:
-
-- **Publishable Configuration**: Customize defaults via `config/toon.php`
-- **Environment Variables**: Configure via `.env` (e.g., `TOON_ENCODE_INDENT=4`)
-- **Artisan Command**: `php artisan toon:convert` for file conversion
-- **Service Provider**: Auto-registration and config publishing
-- **Facade**: Use `Toon::encode()` and `Toon::decode()` anywhere
-
-**Publish Config:**
-```bash
-php artisan vendor:publish --tag=toon-config
-```
-
-**Example `.env`:**
-```env
-TOON_ENCODE_DELIMITER=\t
-TOON_DECODE_OBJECTS_AS_STDCLASS=true
-```
-
-See [toon/laravel documentation](../laravel) for details.
-
-### Symfony Integration
-
-For Symfony projects, use the [toon/symfony](../symfony) bundle which provides:
-
-- **Bundle Configuration**: Configure via `config/packages/toon.yaml`
-- **Environment Variables**: Configure via Symfony's `%env()%` syntax
-- **Console Command**: `bin/console toon:convert` for file conversion
-- **Dependency Injection**: Auto-registered service in the container
-- **Service Autowiring**: Inject `Toon\Symfony\Toon` in your services
-
-**Example Configuration:**
-```yaml
-# config/packages/toon.yaml
-toon:
-    encode:
-        indent: 4
-        delimiter: '\t'
-        length_marker: '#'
-    decode:
-        strict: true
-        objects_as_std_class: false
-```
-
-**With Environment Variables:**
-```yaml
-toon:
-    encode:
-        indent: '%env(int:TOON_ENCODE_INDENT)%'
-```
-
-**Usage in Services:**
-```php
-use RobertGDev\Toon\Symfony\Toon;
-
-class MyService
-{
-    public function __construct(private Toon $toon) {}
-
-    public function convert(array $data): string
-    {
-        return $this->toon->encode($data); // Uses config defaults
-    }
-}
-```
-
-See [toon/symfony documentation](../symfony) for details.
-
-## License
-
-MIT License
