@@ -27,8 +27,10 @@ class Encoder
         $writer = new Writer($options->indent);
 
         if (Normalizer::isArray($value)) {
+            /** @var array<mixed> $value */
             self::encodeArray(null, $value, $writer, 0, $options);
         } elseif (Normalizer::isObject($value)) {
+            /** @var array<string, mixed> $value */
             self::encodeObject($value, $writer, 0, $options);
         }
 
@@ -50,8 +52,10 @@ class Encoder
         if (Normalizer::isPrimitive($value)) {
             $writer->push($depth, "{$encodedKey}: " . Primitives::encodePrimitive($value, $options->delimiter));
         } elseif (Normalizer::isArray($value)) {
+            /** @var array<mixed> $value */
             self::encodeArray($key, $value, $writer, $depth, $options);
         } elseif (Normalizer::isObject($value)) {
+            /** @var array<string, mixed> $value */
             // Remove the empty object marker if present
             $cleanValue = $value;
             if (isset($value['__toon_empty_object__'])) {
@@ -88,12 +92,14 @@ class Encoder
         if (Normalizer::isArrayOfArrays($value)) {
             $allPrimitiveArrays = true;
             foreach ($value as $arr) {
+                /** @var array<mixed> $arr */
                 if (!Normalizer::isArrayOfPrimitives($arr)) {
                     $allPrimitiveArrays = false;
                     break;
                 }
             }
             if ($allPrimitiveArrays) {
+                /** @var array<array<mixed>> $value */
                 self::encodeArrayOfArraysAsListItems($key, $value, $writer, $depth, $options);
                 return;
             }
@@ -101,6 +107,7 @@ class Encoder
 
         // Array of objects
         if (Normalizer::isArrayOfObjects($value)) {
+            /** @var array<array<string, mixed>> $value */
             $header = self::extractTabularHeader($value);
             if ($header !== null) {
                 self::encodeArrayOfObjectsAsTabular($key, $value, $header, $writer, $depth, $options);
@@ -230,10 +237,14 @@ class Encoder
     {
         if (Normalizer::isPrimitive($value)) {
             $writer->pushListItem($depth, Primitives::encodePrimitive($value, $options->delimiter));
-        } elseif (Normalizer::isArray($value) && Normalizer::isArrayOfPrimitives($value)) {
-            $inline = self::encodeInlineArrayLine($value, $options->delimiter, null, $options->lengthMarker);
-            $writer->pushListItem($depth, $inline);
+        } elseif (Normalizer::isArray($value)) {
+            /** @var array<mixed> $value */
+            if (Normalizer::isArrayOfPrimitives($value)) {
+                $inline = self::encodeInlineArrayLine($value, $options->delimiter, null, $options->lengthMarker);
+                $writer->pushListItem($depth, $inline);
+            }
         } elseif (Normalizer::isObject($value)) {
+            /** @var array<string, mixed> $value */
             self::encodeObjectAsListItem($value, $writer, $depth, $options);
         }
     }
@@ -256,28 +267,33 @@ class Encoder
         if (Normalizer::isPrimitive($firstValue)) {
             $writer->pushListItem($depth, "{$encodedKey}: " . Primitives::encodePrimitive($firstValue, $options->delimiter));
         } elseif (Normalizer::isArray($firstValue)) {
-            if (Normalizer::isArrayOfPrimitives($firstValue)) {
-                $formatted = self::encodeInlineArrayLine($firstValue, $options->delimiter, $firstKey, $options->lengthMarker);
+            /** @var array<mixed> $firstValue */
+            $arrayValue = $firstValue;
+            if (Normalizer::isArrayOfPrimitives($arrayValue)) {
+                $formatted = self::encodeInlineArrayLine($arrayValue, $options->delimiter, $firstKey, $options->lengthMarker);
                 $writer->pushListItem($depth, $formatted);
-            } elseif (Normalizer::isArrayOfObjects($firstValue)) {
-                $header = self::extractTabularHeader($firstValue);
+            } elseif (Normalizer::isArrayOfObjects($arrayValue)) {
+                /** @var array<array<string, mixed>> $arrayValue */
+                $header = self::extractTabularHeader($arrayValue);
                 if ($header !== null) {
-                    $formattedHeader = Primitives::formatHeader(count($firstValue), $firstKey, $header, $options->delimiter, $options->lengthMarker);
+                    $formattedHeader = Primitives::formatHeader(count($arrayValue), $firstKey, $header, $options->delimiter, $options->lengthMarker);
                     $writer->pushListItem($depth, $formattedHeader);
-                    self::writeTabularRows($firstValue, $header, $writer, $depth + 1, $options);
+                    self::writeTabularRows($arrayValue, $header, $writer, $depth + 1, $options);
                 } else {
-                    $writer->pushListItem($depth, "{$encodedKey}[" . count($firstValue) . "]:");
-                    foreach ($firstValue as $item) {
+                    $writer->pushListItem($depth, "{$encodedKey}[" . count($arrayValue) . "]:");
+                    foreach ($arrayValue as $item) {
+                        /** @var array<string, mixed> $item */
                         self::encodeObjectAsListItem($item, $writer, $depth + 1, $options);
                     }
                 }
             } else {
-                $writer->pushListItem($depth, "{$encodedKey}[" . count($firstValue) . "]:");
-                foreach ($firstValue as $item) {
+                $writer->pushListItem($depth, "{$encodedKey}[" . count($arrayValue) . "]:");
+                foreach ($arrayValue as $item) {
                     self::encodeListItemValue($item, $writer, $depth + 1, $options);
                 }
             }
         } elseif (Normalizer::isObject($firstValue)) {
+            /** @var array<string, mixed> $firstValue */
             $nestedKeys = array_keys($firstValue);
             if (empty($nestedKeys)) {
                 $writer->pushListItem($depth, "{$encodedKey}:");
