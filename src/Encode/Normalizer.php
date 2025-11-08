@@ -65,19 +65,21 @@ class Normalizer
         return null;
     }
 
+    /** @param array<mixed> $array */
     private static function isAssociativeArray(array $array): bool
     {
         // Check for empty object marker
         if (isset($array['__toon_empty_object__']) && $array['__toon_empty_object__'] === true) {
             return true;
         }
-        
+
         if (empty($array)) {
             return false; // Empty arrays treated as sequential arrays []
         }
         return array_keys($array) !== range(0, count($array) - 1);
     }
 
+    /** @param array<mixed> $array */
     public static function isArrayOfPrimitives(array $array): bool
     {
         foreach ($array as $item) {
@@ -88,6 +90,7 @@ class Normalizer
         return true;
     }
 
+    /** @param array<mixed> $array */
     public static function isArrayOfObjects(array $array): bool
     {
         foreach ($array as $item) {
@@ -98,6 +101,7 @@ class Normalizer
         return true;
     }
 
+    /** @param array<mixed> $array */
     public static function isArrayOfArrays(array $array): bool
     {
         foreach ($array as $item) {

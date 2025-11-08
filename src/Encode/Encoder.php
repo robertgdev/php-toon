@@ -35,6 +35,7 @@ class Encoder
         return $writer->toString();
     }
 
+    /** @param array<string, mixed> $value */
     private static function encodeObject(array $value, Writer $writer, int $depth, EncodeOptions $options): void
     {
         foreach ($value as $key => $val) {
@@ -67,6 +68,7 @@ class Encoder
         }
     }
 
+    /** @param array<mixed> $value */
     private static function encodeArray(?string $key, array $value, Writer $writer, int $depth, EncodeOptions $options): void
     {
         if (empty($value)) {
@@ -112,6 +114,7 @@ class Encoder
         self::encodeMixedArrayAsListItems($key, $value, $writer, $depth, $options);
     }
 
+    /** @param array<array<mixed>> $values */
     private static function encodeArrayOfArraysAsListItems(?string $prefix, array $values, Writer $writer, int $depth, EncodeOptions $options): void
     {
         $header = Primitives::formatHeader(count($values), $prefix, null, $options->delimiter, $options->lengthMarker);
@@ -125,17 +128,22 @@ class Encoder
         }
     }
 
+    /** @param array<mixed> $values */
     private static function encodeInlineArrayLine(array $values, string $delimiter, ?string $prefix, string|false $lengthMarker): string
     {
         $header = Primitives::formatHeader(count($values), $prefix, null, $delimiter, $lengthMarker);
         $joinedValue = Primitives::encodeAndJoinPrimitives($values, $delimiter);
-        
+
         if (empty($values)) {
             return $header;
         }
         return "{$header} {$joinedValue}";
     }
 
+    /**
+     * @param array<array<string, mixed>> $rows
+     * @param array<string> $header
+     */
     private static function encodeArrayOfObjectsAsTabular(?string $prefix, array $rows, array $header, Writer $writer, int $depth, EncodeOptions $options): void
     {
         $formattedHeader = Primitives::formatHeader(count($rows), $prefix, $header, $options->delimiter, $options->lengthMarker);
@@ -144,6 +152,10 @@ class Encoder
         self::writeTabularRows($rows, $header, $writer, $depth + 1, $options);
     }
 
+    /**
+     * @param array<array<string, mixed>> $rows
+     * @return array<string>|null
+     */
     private static function extractTabularHeader(array $rows): ?array
     {
         if (empty($rows)) {
@@ -152,7 +164,7 @@ class Encoder
 
         $firstRow = $rows[0];
         $firstKeys = array_keys($firstRow);
-        
+
         if (empty($firstKeys)) {
             return null;
         }
@@ -164,6 +176,10 @@ class Encoder
         return null;
     }
 
+    /**
+     * @param array<array<string, mixed>> $rows
+     * @param array<string> $header
+     */
     private static function isTabularArray(array $rows, array $header): bool
     {
         foreach ($rows as $row) {
@@ -186,6 +202,10 @@ class Encoder
         return true;
     }
 
+    /**
+     * @param array<array<string, mixed>> $rows
+     * @param array<string> $header
+     */
     private static function writeTabularRows(array $rows, array $header, Writer $writer, int $depth, EncodeOptions $options): void
     {
         foreach ($rows as $row) {
@@ -195,6 +215,7 @@ class Encoder
         }
     }
 
+    /** @param array<mixed> $items */
     private static function encodeMixedArrayAsListItems(?string $prefix, array $items, Writer $writer, int $depth, EncodeOptions $options): void
     {
         $header = Primitives::formatHeader(count($items), $prefix, null, $options->delimiter, $options->lengthMarker);
@@ -217,10 +238,11 @@ class Encoder
         }
     }
 
+    /** @param array<string, mixed> $obj */
     private static function encodeObjectAsListItem(array $obj, Writer $writer, int $depth, EncodeOptions $options): void
     {
         $keys = array_keys($obj);
-        
+
         if (empty($keys)) {
             $writer->push($depth, Constants::LIST_ITEM_MARKER);
             return;

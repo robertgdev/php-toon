@@ -6,6 +6,8 @@ use RobertGDev\Toon\Constants;
 use RobertGDev\Toon\Types\DecodeOptions;
 use RobertGDev\Toon\Shared\StringUtils;
 
+use function Safe\preg_match;
+
 class Parser
 {
     public static function decodeValueFromLines(Cursor $cursor, DecodeOptions $options): mixed
@@ -39,10 +41,11 @@ class Parser
         return self::decodeObject($cursor, 0, $options);
     }
 
+    /** @param array{raw: string, depth: int, indent: int, content: string, lineNumber: int} $line */
     private static function isKeyValueLine(array $line): bool
     {
         $content = $line['content'];
-        
+
         if (str_starts_with($content, '"')) {
             $closingQuoteIndex = StringUtils::findClosingQuote($content, 0);
             if ($closingQuoteIndex === -1) {
@@ -50,10 +53,11 @@ class Parser
             }
             return $closingQuoteIndex + 1 < strlen($content) && $content[$closingQuoteIndex + 1] === Constants::COLON;
         }
-        
+
         return str_contains($content, Constants::COLON);
     }
 
+    /** @return array<string, mixed> */
     private static function decodeObject(Cursor $cursor, int $baseDepth, DecodeOptions $options): array
     {
         $obj = [];
@@ -65,8 +69,8 @@ class Parser
             }
 
             if ($line['depth'] === $baseDepth) {
-                [$key, $value] = self::decodeKeyValuePair($line, $cursor, $baseDepth, $options);
-                $obj[$key] = $value;
+                $pair = self::decodeKeyValuePair($line, $cursor, $baseDepth, $options);
+                $obj[key($pair)] = current($pair);
             } else {
                 break;
             }
@@ -75,13 +79,18 @@ class Parser
         return $obj;
     }
 
+    /**
+     * @param array{raw: string, depth: int, indent: int, content: string, lineNumber: int} $line
+     * @return array<string, mixed>
+     */
     private static function decodeKeyValuePair(array $line, Cursor $cursor, int $baseDepth, DecodeOptions $options): array
     {
         $cursor->advance();
         $result = self::decodeKeyValue($line['content'], $cursor, $baseDepth, $options);
-        return [$result['key'], $result['value']];
+        return [$result['key'] => $result['value']];
     }
 
+    /** @return array{key: string, value: mixed, followDepth: int} */
     private static function decodeKeyValue(string $content, Cursor $cursor, int $baseDepth, DecodeOptions $options): array
     {
         // Check for array header first
@@ -122,6 +131,10 @@ class Parser
         return ['key' => $key, 'value' => $value, 'followDepth' => $baseDepth + 1];
     }
 
+    /**
+     * @param array{key: ?string, length: int, delimiter: string, fields: ?array<string>} $header
+     * @return array<mixed>
+     */
     private static function decodeArrayFromHeader(array $header, ?string $inlineValues, Cursor $cursor, int $baseDepth, DecodeOptions $options): array
     {
         // Inline primitive array
@@ -138,6 +151,10 @@ class Parser
         return self::decodeListArray($header, $cursor, $baseDepth, $options);
     }
 
+    /**
+     * @param array{key: ?string, length: int, delimiter: string, fields: ?array<string>} $header
+     * @return array<mixed>
+     */
     private static function decodeInlinePrimitiveArray(array $header, string $inlineValues, DecodeOptions $options): array
     {
         if (trim($inlineValues) === '') {
@@ -153,6 +170,10 @@ class Parser
         return $primitives;
     }
 
+    /**
+     * @param array{key: ?string, length: int, delimiter: string, fields: ?array<string>} $header
+     * @return array<mixed>
+     */
     private static function decodeListArray(array $header, Cursor $cursor, int $baseDepth, DecodeOptions $options): array
     {
         $items = [];
@@ -198,6 +219,10 @@ class Parser
         return $items;
     }
 
+    /**
+     * @param array{key: ?string, length: int, delimiter: string, fields: ?array<string>} $header
+     * @return array<mixed>
+     */
     private static function decodeTabularArray(array $header, Cursor $cursor, int $baseDepth, DecodeOptions $options): array
     {
         $objects = [];
@@ -280,6 +305,10 @@ class Parser
         return self::parsePrimitiveToken($afterHyphen);
     }
 
+    /**
+     * @param array{raw: string, depth: int, indent: int, content: string, lineNumber: int} $firstLine
+     * @return array<string, mixed>
+     */
     private static function decodeObjectFromListItem(array $firstLine, Cursor $cursor, int $baseDepth, DecodeOptions $options): array
     {
         $afterHyphen = substr($firstLine['content'], strlen(Constants::LIST_ITEM_PREFIX));
@@ -295,8 +324,8 @@ class Parser
             }
 
             if ($line['depth'] === $followDepth && !str_starts_with($line['content'], Constants::LIST_ITEM_PREFIX)) {
-                [$k, $v] = self::decodeKeyValuePair($line, $cursor, $followDepth, $options);
-                $obj[$k] = $v;
+                $pair = self::decodeKeyValuePair($line, $cursor, $followDepth, $options);
+                $obj[key($pair)] = current($pair);
             } else {
                 break;
             }
@@ -353,6 +382,7 @@ class Parser
         return StringUtils::unescape($content);
     }
 
+    /** @return array{key: string, end: int} */
     public static function parseKeyToken(string $content, int $start): array
     {
         if ($content[$start] === '"') {
@@ -362,11 +392,11 @@ class Parser
             }
             $key = StringUtils::unescape(substr($content, $start + 1, $closingQuoteIndex - $start - 1));
             $colonPos = $closingQuoteIndex + 1;
-            
+
             if ($colonPos >= strlen($content) || $content[$colonPos] !== Constants::COLON) {
                 throw new \RuntimeException('Expected colon after key');
             }
-            
+
             return ['key' => $key, 'end' => $colonPos + 1];
         }
 
@@ -379,19 +409,20 @@ class Parser
         return ['key' => $key, 'end' => $colonPos + 1];
     }
 
+    /** @return ?array{header: array{key: ?string, length: int, delimiter: string, fields: ?array<string>}, inlineValues: ?string} */
     public static function parseArrayHeaderLine(string $content, string $defaultDelimiter): ?array
     {
         $pattern = '/^(?:([^[\]]+?))?\[(?:#)?(\d+)([^\]]*?)\](?:\{([^}]+)\})?:\s*(.*)$/';
-        
-        if (!preg_match($pattern, $content, $matches)) {
+
+        if (preg_match($pattern, $content, $matches) === 0) {
             return null;
         }
 
-        $key = $matches[1] !== '' ? trim($matches[1]) : null;
+        $key = isset($matches[1]) && $matches[1] !== '' ? trim($matches[1]) : null;
         $length = (int) $matches[2];
-        $delimiterInBracket = $matches[3];
-        $fieldsStr = $matches[4] ?? '';
-        $inlineValues = $matches[5] !== '' ? $matches[5] : null;
+        $delimiterInBracket = isset($matches[3]) ? $matches[3] : '';
+        $fieldsStr = isset($matches[4]) ? $matches[4] : '';
+        $inlineValues = isset($matches[5]) && $matches[5] !== '' ? $matches[5] : null;
 
         $delimiter = $delimiterInBracket !== '' ? $delimiterInBracket : $defaultDelimiter;
 
@@ -400,6 +431,8 @@ class Parser
             $fields = self::parseDelimitedValues($fieldsStr, $delimiter);
             $fields = array_map(fn($f) => self::parseFieldName($f), $fields);
         }
+
+        $fields = $fields !== null ? $fields : null;
 
         return [
             'header' => [
@@ -421,6 +454,7 @@ class Parser
         return $field;
     }
 
+    /** @return string[] */
     public static function parseDelimitedValues(string $line, string $delimiter): array
     {
         $values = [];
@@ -451,6 +485,10 @@ class Parser
         return $values;
     }
 
+    /**
+     * @param array<string> $values
+     * @return array<mixed>
+     */
     private static function mapRowValuesToPrimitives(array $values): array
     {
         return array_map(fn($v) => self::parsePrimitiveToken($v), $values);
@@ -458,7 +496,7 @@ class Parser
 
     private static function isArrayHeaderAfterHyphen(string $content): bool
     {
-        return (bool) preg_match('/^\[(?:#)?\d+/', $content);
+        return preg_match('/^\[(?:#)?\d+/', $content) === 1;
     }
 
     private static function isObjectFirstFieldAfterHyphen(string $content): bool
@@ -485,6 +523,7 @@ class Parser
         }
     }
 
+    /** @param array{key: ?string, length: int, delimiter: string, fields: ?array<string>} $header */
     private static function validateNoExtraTabularRows(Cursor $cursor, int $rowDepth, array $header): void
     {
         if ($cursor->atEnd()) {
@@ -519,6 +558,7 @@ class Parser
         return false;
     }
 
+    /** @param array<array{lineNumber: int, indent: int, depth: int}> $blankLines */
     private static function validateNoBlankLinesInRange(int $startLine, int $endLine, array $blankLines, string $context): void
     {
         foreach ($blankLines as $blank) {

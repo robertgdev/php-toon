@@ -6,7 +6,9 @@ use RobertGDev\Toon\Types\DecodeOptions;
 
 class Scanner
 {
+    /** @var array<array{raw: string, depth: int, indent: int, content: string, lineNumber: int}> */
     private array $lines = [];
+    /** @var array<array{lineNumber: int, indent: int, depth: int}> */
     private array $blankLines = [];
 
     public function __construct(string $input, DecodeOptions $options)

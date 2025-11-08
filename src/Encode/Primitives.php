@@ -58,6 +58,7 @@ class Primitives
     /**
      * Encode and join primitive values.
      */
+    /** @param array<mixed> $values */
     public static function encodeAndJoinPrimitives(array $values, string $delimiter): string
     {
         $encoded = array_map(fn($v) => self::encodePrimitive($v, $delimiter), $values);
@@ -67,6 +68,7 @@ class Primitives
     /**
      * Format an array header.
      */
+    /** @param ?array<string> $fields */
     public static function formatHeader(
         int $length,
         ?string $key = null,
@@ -76,7 +78,7 @@ class Primitives
     ): string {
         $lengthStr = $lengthMarker === '#' ? "#{$length}" : (string) $length;
         $delimiterStr = $delimiter !== Constants::COMMA ? $delimiter : '';
-        
+
         $header = "[{$lengthStr}{$delimiterStr}]";
 
         if ($fields !== null && count($fields) > 0) {

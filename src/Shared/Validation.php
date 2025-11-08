@@ -4,6 +4,8 @@ namespace RobertGDev\Toon\Shared;
 
 use RobertGDev\Toon\Constants;
 
+use function Safe\preg_match;
+
 /**
  * Validation utilities for determining when strings and keys need quoting.
  */
@@ -16,7 +18,7 @@ class Validation
      */
     public static function isValidUnquotedKey(string $key): bool
     {
-        return (bool) preg_match('/^[A-Z_][\w.]*$/i', $key);
+        return preg_match('/^[A-Z_][\w.]*$/i', $key) === 1;
     }
 
     /**

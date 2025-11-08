@@ -4,6 +4,8 @@ namespace RobertGDev\Toon\Shared;
 
 use RobertGDev\Toon\Constants;
 
+use function Safe\preg_match;
+
 /**
  * Utilities for detecting and working with literal values (booleans, null, numbers).
  */
@@ -48,15 +50,15 @@ class LiteralUtils
     public static function isNumericLike(string $value): bool
     {
         // Match standard numbers: 42, -3.14, 1e-6, etc.
-        if (preg_match('/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i', $value)) {
+        if (preg_match('/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i', $value) === 1) {
             return true;
         }
-        
+
         // Match numbers with leading zeros: 05, 007, etc.
-        if (preg_match('/^0\d+$/', $value)) {
+        if (preg_match('/^0\d+$/', $value) === 1) {
             return true;
         }
-        
+
         return false;
     }
 }

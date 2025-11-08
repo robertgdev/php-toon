@@ -2,6 +2,8 @@
 
 namespace RobertGDev\Toon\Shared;
 
+use function Safe\preg_match;
+
 /**
  * String utilities for escaping, unescaping, and parsing quoted strings.
  */
