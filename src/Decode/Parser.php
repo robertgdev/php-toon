@@ -225,6 +225,10 @@ class Parser
      */
     private static function decodeTabularArray(array $header, Cursor $cursor, int $baseDepth, DecodeOptions $options): array
     {
+        if ($header['fields'] === null || empty($header['fields'])) {
+            throw new \RuntimeException('Tabular array requires fields to be specified');
+        }
+        
         $objects = [];
         $rowDepth = $baseDepth + 1;
         $startLine = null;
