@@ -1,0 +1,24 @@
+includes:
+    - vendor/thecodingmachine/phpstan-safe-rule/phpstan-safe-rule.neon
+
+parameters:
+    parallel:       
+        jobSize: 20
+        maximumNumberOfProcesses: 8
+        minimumNumberOfJobsPerProcess: 2
+
+    paths:
+        - src/
+
+    # Level 9 is the highest level
+    level: 9
+
+#    ignoreErrors:
+#
+#    excludePaths:
+#        - ./*/*/FileToBeExcluded.php
+#
+#    checkMissingIterableValueType: false
+
+    universalObjectCratesClasses:
+        - App\Datatypes\Collection

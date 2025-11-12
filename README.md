@@ -1,3 +1,7 @@
+> ⚠️ **DEPRECATED**  
+> This repository is no longer maintained.  
+> Please use [HelgeSverra/toon-php](https://github.com/HelgeSverre/toon-php) instead.
+
 # TOON PHP
 
 A pure PHP implementation of TOON - A human-readable data serialization format.

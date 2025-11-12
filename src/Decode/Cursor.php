@@ -4,21 +4,29 @@ namespace RobertGDev\Toon\Decode;
 
 class Cursor
 {
+    /** @var array<array{raw: string, depth: int, indent: int, content: string, lineNumber: int}> */
     private array $lines;
+    /** @var array<array{lineNumber: int, indent: int, depth: int}> */
     private array $blankLines;
     private int $position = 0;
 
+    /**
+     * @param array<array{raw: string, depth: int, indent: int, content: string, lineNumber: int}> $lines
+     * @param array<array{lineNumber: int, indent: int, depth: int}> $blankLines
+     */
     public function __construct(array $lines, array $blankLines)
     {
         $this->lines = $lines;
         $this->blankLines = $blankLines;
     }
 
+    /** @return ?array{raw: string, depth: int, indent: int, content: string, lineNumber: int} */
     public function peek(): ?array
     {
         return $this->lines[$this->position] ?? null;
     }
 
+    /** @return ?array{raw: string, depth: int, indent: int, content: string, lineNumber: int} */
     public function next(): ?array
     {
         $line = $this->peek();
@@ -33,6 +41,7 @@ class Cursor
         $this->position++;
     }
 
+    /** @return ?array{raw: string, depth: int, indent: int, content: string, lineNumber: int} */
     public function current(): ?array
     {
         $pos = $this->position - 1;
@@ -49,6 +58,7 @@ class Cursor
         return count($this->lines);
     }
 
+    /** @return array<array{lineNumber: int, indent: int, depth: int}> */
     public function getBlankLines(): array
     {
         return $this->blankLines;

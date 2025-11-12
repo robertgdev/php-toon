@@ -6,6 +6,7 @@ use RobertGDev\Toon\Constants;
 
 class Writer
 {
+    /** @var string[] */
     private array $lines = [];
     private int $indentSize;
 
